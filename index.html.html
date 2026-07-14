@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2 family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-gradient: radial-gradient(circle at 0% 0%, #0d0e15 0%, #050508 100%);
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --primary: #8b5cf6;
+            --secondary: #3b82f6;
+            --text: #f3f4f6;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--bg-gradient); background-color: #050508; color: var(--text); min-height: 100vh; padding: 2rem; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1 { font-size: 2rem; text-align: center; margin-bottom: 2rem; background: linear-gradient(45deg, var(--primary), var(--secondary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1.8fr; gap: 2rem; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+
+        .glass-card { background: var(--card-bg); border: 1px solid var(--card-border); backdrop-filter: blur(16px); padding: 1.8rem; border-radius: 20px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+        .form-group { margin-bottom: 1.2rem; }
+        label { display: block; margin-bottom: 0.5rem; font-size: 0.85rem; color: #9ca3af; }
+        input, select { width: 100%; padding: 12px; background: rgba(0,0,0,0.3); border: 1px solid var(--card-border); border-radius: 10px; color: white; font-size: 0.95rem; outline: none; }
+        input:focus { border-color: var(--primary); }
+        
+        .btn { width: 100%; padding: 12px; background: linear-gradient(135deg, var(--primary), var(--secondary)); border: none; color: white; font-weight: 600; border-radius: 10px; cursor: pointer; transition: transform 0.2s; }
+        .btn:hover { transform: translateY(-2px); }
+
+        .stats-bar { display: flex; gap: 1rem; margin-bottom: 1.5rem; }
+        .stat-box { flex: 1; padding: 1rem; background: rgba(255,255,255,0.02); border: 1px solid var(--card-border); border-radius: 12px; text-align: center; }
+        .stat-num { font-size: 1.5rem; font-weight: 800; color: var(--primary); }
+        .stat-lbl { font-size: 0.75rem; color: #9ca3af; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--card-border); }
+        th { font-weight: 600; color: #9ca3af; font-size: 0.85rem; }
+        td { font-size: 0.9rem; }
+        
+        .action-btn { background: transparent; border: none; color: var(--danger); cursor: pointer; font-size: 1rem; }
+        .action-btn:hover { color: #ff6b6b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Student Management Dashboard</h1>
+        <div class="grid">
+            <div class="glass-card">
+                <h3 style="margin-bottom: 1.2rem;">Add New Student</h3>
+                <form id="student-form">
+                    <div class="form-group">
+                        <label>Student Name</label>
+                        <input type="text" id="stu-name" placeholder="E.g., Ali Khan" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Roll Number</label>
+                        <input type="text" id="stu-roll" placeholder="E.g., 2026-09" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Grade / Percentage (%)</label>
+                        <input type="number" id="stu-grade" min="0" max="100" placeholder="E.g., 85" required>
+                    </div>
+                    <button type="submit" class="btn">Add Student <i class="fa-solid fa-plus"></i></button>
+                </form>
+            </div>
+
+            <div class="glass-card">
+                <div class="stats-bar">
+                    <div class="stat-box">
+                        <div class="stat-num" id="total-students">0</div>
+                        <div class="stat-lbl">Total Students</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-num" id="class-average">0%</div>
+                        <div class="stat-lbl">Class Average</div>
+                    </div>
+                </div>
+                
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Roll No</th>
+                                <th>Name</th>
+                                <th>Grade</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="student-list">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let students = JSON.parse(localStorage.getItem('students')) || [];
+
+        const form = document.getElementById('student-form');
+        form.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('stu-name').value;
+            const roll = document.getElementById('stu-roll').value;
+            const grade = parseFloat(document.getElementById('stu-grade').value);
+
+            if (students.some(s => s.roll === roll)) {
+                alert("Roll Number already exists!");
+                return;
+            }
+
+            students.push({ name, roll, grade });
+            saveAndRender();
+            form.reset();
+        });
+
+        function deleteStudent(roll) {
+            students = students.filter(s => s.roll !== roll);
+            saveAndRender();
+        }
+
+        function saveAndRender() {
+            localStorage.setItem('students', JSON.stringify(students));
+            renderStudents();
+        }
+
+        function renderStudents() {
+            const list = document.getElementById('student-list');
+            list.innerHTML = students.map(s => `
+                <tr>
+                    <td><b>${s.roll}</b></td>
+                    <td>${s.name}</td>
+                    <td><span style="color: ${s.grade >= 50 ? '#10b981' : '#ef4444'}; font-weight:600;">${s.grade}%</span></td>
+                    <td><button class="action-btn" onclick="deleteStudent('${s.roll}')"><i class="fa-solid fa-trash"></i></button></td>
+                </tr>
+            `).join('');
+
+            document.getElementById('total-students').innerText = students.length;
+            
+            const average = students.length > 0 
+                ? (students.reduce((sum, s) => sum + s.grade, 0) / students.length).toFixed(1) + "%"
+                : "0%";
+            document.getElementById('class-average').innerText = average;
+        }
+
+        renderStudents();
+    </script>
+</body>
+</html>
